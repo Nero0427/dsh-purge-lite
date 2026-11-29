@@ -2,7 +2,7 @@
 /**
  * 命令行入口。
  *
- * 六个动作：--status / --apply / --revert / --uninstall / --edit / --help。
+ * 七个动作：--status / --apply / --revert / --uninstall / --edit / --ensure-profile / --help。
  * 不带参数只打印状态，不动任何文件——"默认不做危险操作"是刻意的。
  *
  * `--apply` 结束时会写应用戳，否则下次启动 settle 会以为没对齐而重复打一遍补丁。
@@ -15,6 +15,7 @@ import * as reapply from "../lib/reapply.js";
 import { isInjectEnabled, injectMode, setInjectSwitch } from "../lib/inject-switch.js";
 import { listModes } from "../lib/sections.js";
 import * as bashBudget from "../lib/bash-budget.js";
+import { ensureAllProfileInstall } from "../lib/profile-insert.js";
 
 const args = process.argv.slice(2);
 
@@ -56,7 +57,7 @@ function printStatus(state) {
 }
 
 async function main() {
-  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--help", "--bash-budget", "--bash-budget-revert", "--mode"].includes(a));
+  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--help", "--bash-budget", "--bash-budget-revert", "--mode", "--ensure-profile"].includes(a));
 
   if (mode === "--help" || args.includes("-h")) {
     console.log(`dsh-purge 用法:
@@ -68,6 +69,7 @@ async function main() {
   dsh-purge --mode <full|general|pentest>  切换注入模式（下一轮对话生效）
   dsh-purge --bash-budget [ms]   把 ops_bash 前台超时上限收到指定毫秒（默认 180000）
   dsh-purge --bash-budget-revert 还原 ops_bash 超时上限
+  dsh-purge --ensure-profile     补写 profile 的 bundles / 本体 insert / allowBuilds
   dsh-purge --help       帮助`);
     return;
   }
@@ -84,6 +86,33 @@ async function main() {
     }
     const saved = setInjectSwitch(home, { mode: value });
     console.log(`注入模式已切换为 ${saved.mode}（下一轮对话生效）`);
+    return;
+  }
+
+  if (mode === "--ensure-profile") {
+    const home = core.findDshHome() || "";
+    if (!home) {
+      console.error("未定位 DSH_HOME");
+      process.exitCode = 1;
+      return;
+    }
+    const results = ensureAllProfileInstall(home);
+    if (!results.length) {
+      console.log("未找到装有 dsh-purge 的 profile（bundles 与 node_modules 都没有）。先安装插件再执行。");
+      return;
+    }
+    for (const r of results) {
+      if (!r.ok) {
+        console.log(`✗ ${r.dir}: ${r.error}`);
+        process.exitCode = 1;
+        continue;
+      }
+      console.log(`profile ${r.dir}`);
+      console.log(`  bundles     ${r.bundles.wrote ? "已写入" : "已存在"}`);
+      console.log(`  insert      ${r.insert.wrote ? "已写入" : r.insert.ok === false ? "跳过（patch 形态不识别，宁可不写，#191）" : "已存在"}`);
+      console.log(`  allowBuilds ${r.pnpm.wrote ? "已写入" : r.pnpm.ok === false ? `失败（${r.pnpm.reason || "unknown"}）` : "已存在"}`);
+    }
+    console.log("完成。若本次写入了 insert，重启 dsh 生效。");
     return;
   }
 
