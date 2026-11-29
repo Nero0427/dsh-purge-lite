@@ -61,7 +61,7 @@ DeepSeek Harness（下称 DSH）在每次请求前会装配 `system prompt`：�
 
 ## 安装
 
-> 需要 Node.js ≥ 18，宿主 DeepSeek Harness 支持范围 **0.2.1-rc.2 ～ 0.2.2-rc.1**（`engines.dsh: >=0.2.1-rc.2 <0.2.3-0`，插件市场据此显示宿主要求）。**1.5.1-lite 起，84 条补丁表覆盖这三个宿主版本**（1.4.2-lite 及更早版本在 0.2.2-rc.1 上有 11 条失配，功能不完整，详见[版本支持矩阵](#版本支持矩阵)）。补丁表覆盖不等于已经落到宿主上——安装后仍需执行一次 `--apply`，见下方「必读」。下文 `<DSH_HOME>` 默认是 `~/.dsh`（Windows 为 `%USERPROFILE%\.dsh`）。
+> 需要 Node.js ≥ 18，宿主 DeepSeek Harness 支持范围 **0.2.1-rc.2 ～ 0.2.2-rc.5**（`engines.dsh: >=0.2.1-rc.2 <0.2.3-0`，插件市场据此显示宿主要求）。**1.5.4-lite 起，84 条补丁表覆盖这四个宿主版本**（1.4.2-lite 及更早版本在 0.2.2-rc.1 上有 11 条失配，功能不完整，详见[版本支持矩阵](#版本支持矩阵)）。补丁表覆盖不等于已经落到宿主上——安装后仍需执行一次 `--apply`，见下方「必读」。下文 `<DSH_HOME>` 默认是 `~/.dsh`（Windows 为 `%USERPROFILE%\.dsh`）。
 
 **已加入插件市场**：本插件已收录进 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 插件目录（[PR #12160](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/12160)，2026-11-07 合并）。在 DSH 内置插件市场搜索 `Nero0427/dsh-purge-lite`，点卡片上的安装即可；市场安装走 `github:` 仓库源，等价于下面的方式三，也能正常收到更新提示。
 
@@ -76,6 +76,15 @@ DeepSeek Harness（下称 DSH）在每次请求前会装配 `system prompt`：�
 - **验证**：`--status` 逐条看 `applied` / `pending` / `drifted`；`drifted` 表示宿主原文变了、pattern 已经匹配不上。
 
 所以「从市场装了插件」和「插件已经生效」是两个状态，中间隔着一次 `--apply`。
+
+**首装还有一道更早的坎：本体 insert 没写进 profile。** 插件包里的 `cordis.patch.yml` 只覆写已入队行，不创建 `id: dsh-purge` 本体行；创建动作在 `postinstall`（`scripts/ensure-profile-bundle.mjs`）。pnpm 11+ 默认拦截依赖的构建脚本（`ERR_PNPM_IGNORED_BUILDS`），postinstall 没跑，profile 里就永远缺那行 `insert`——插件装了、重启多少次都不进 cordis 树。自愈：
+
+```bash
+cd <DSH_HOME>/profiles/desktop/node_modules/dsh-purge
+node bin/dsh-purge.js --ensure-profile
+```
+
+`--ensure-profile` 会遍历 `$DSH_HOME/profiles/` 下装有本插件的 profile，补齐 `dsh.profile.bundles`、用户层 `cordis.patch.yml` 的本体 insert、`pnpm-workspace.yaml` 的 `allowBuilds`。写入 insert 后重启 dsh 生效。
 
 **为什么不能开箱即用**——不是权限没给够，是架构决定的：
 
@@ -317,6 +326,7 @@ dsh-purge --edit        # 编辑 prompt-inject.md
 dsh-purge --mode <full|general|pentest>   # 切换注入模式（下一轮对话生效）
 dsh-purge --bash-budget [ms]              # 收紧 ops_bash 前台超时上限（默认 180000）
 dsh-purge --bash-budget-revert            # 还原 ops_bash 超时上限
+dsh-purge --ensure-profile                # 补写 bundles / 本体 insert / allowBuilds
 dsh-purge --help        # 帮助
 ```
 
@@ -406,7 +416,7 @@ dsh-purge --help        # 帮助
 | 项 | 范围 |
 |---|---|
 | Node.js | ≥ 18 |
-| 宿主 | DSH `0.2.1-rc.2` / `0.2.1-rc.5` / `0.2.2-rc.1`（见 `package.json` 的 `dshTargets`） |
+| 宿主 | DSH `0.2.1-rc.2` / `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.5`（见 `package.json` 的 `dshTargets`） |
 | 系统 | Windows（桌面端）、macOS、Linux（web 端） |
 | Cordis | `^4.0.1` (peer) |
 
@@ -451,6 +461,9 @@ dsh-purge --help        # 帮助
 
 **从市场装了插件，设置页能打开，但注入 / 审批没变化**
 插件装上了不等于补丁打上了。`autoApplyOnStart` 默认 `false`，84 条宿主补丁要手动跑一次 `node bin/dsh-purge.js --apply --status`（Windows 需管理员权限）。宿主仍是密封 `app.asar` 时会先解包并重启客户端。详见安装章节的「必读」。
+
+**重启多次插件都没进会话 / 设置页看不到 Purge 面板**
+多半是首装 postinstall 被 pnpm 拦了，profile 里没有本体 `insert`。跑 `node bin/dsh-purge.js --ensure-profile`，看到 `insert 已写入` 后重启 dsh。
 
 **官方更新了宿主，补丁全变成 `drifted`**
 官方安装包重装了 `app.asar`，之前解包的 `resources/app/` 与全部补丁被覆盖。重新解包后跑 `--apply`；若只有少数几条 `drifted`，说明新版宿主改了对应原文，等插件更新 pattern，不要强打。

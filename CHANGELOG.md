@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `dshTargets` 补 `0.2.2-rc.5`：1.5.4-lite 补丁表已适配该宿主（`HOST_VARIANTS_022RC5`），声明数组漏了它，`--status` 会误报「未适配：插件声明 …」。
+
+### Added
+
+- `--ensure-profile`：postinstall 被 pnpm 11+ 拦截（`ERR_PNPM_IGNORED_BUILDS`）或市场装完没写本体 insert 时，手动补齐 profile 的 `dsh.profile.bundles`、`cordis.patch.yml` 本体 insert 与 `pnpm-workspace.yaml` `allowBuilds`。复用既有 `ensureAllProfileInstall()`，不再依赖 INIT_CWD。
+
 ### Docs
 
 - README 安装章节新增「必读：补丁不会随插件自动生效」：补丁表随插件发布，但必须 `--apply` 写进宿主文件才生效；`autoApplyOnStart` 默认 `false`；密封 `app.asar` 会跳过启动重打、只认手动 Apply；市场「更新」不重打补丁；Windows 写 `Program Files` 需要管理员权限。
