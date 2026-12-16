@@ -1,43 +1,45 @@
-# 1.5.4-lite
+# 1.6.0-lite
 
-宿主适配：**0.2.2-rc.5 补丁兼容**。`engines.dsh` 上限本来就是 `<0.2.3-0`，rc.5 能被宿主正常加载，但官方在 rc.1 → rc.5 之间改写了三条补丁绑定的源码字面量，老版本会在状态页把它们标成 `drifted`（静默失效）。本版追加 rc.5 候选 pattern，判定逻辑与注入正文一字未改。
+宿主适配：**0.3.0-rc.3 大版本兼容**。`engines.dsh` 上限从 `<0.2.3-0` 放宽到 `<0.4.0-0`，让插件能被 0.3.0 宿主加载；`lib/core.js` 追加 `HOST_VARIANTS_030RC3` 适配层，修掉 0.3.0 官方改写导致的 11 条补丁漂移。判定逻辑与注入正文一字未改。
 
 ## 版本支持矩阵
 
-| 插件版本 | `engines.dsh` | 0.2.1-rc.2 | 0.2.1-rc.5 | 0.2.2-rc.1 | 0.2.2-rc.5 |
-|---|---|---|---|---|---|
-| `≤ 1.4.0-lite` | 未声明 | 完整 | 完整 | 未适配 | 未适配 |
-| `1.4.1-lite` | `>=0.2.1-rc.2 <=0.2.1-rc.5` | 完整 | 完整 | 拒绝加载 | 拒绝加载 |
-| `1.4.2-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 能装，功能残缺（勿用） | 能装，功能残缺（勿用） |
-| `1.5.0-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整，但注入总开关关闭不彻底 | 注入总开关不彻底 + 3 条补丁漂移 |
-| `1.5.1-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整 | 3 条补丁漂移 |
-| `1.5.2-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整 | 3 条补丁漂移 |
-| `1.5.3-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整 | 3 条补丁漂移 |
-| **`1.5.4-lite`** | `>=0.2.1-rc.2 <0.2.3-0` | **完整** | **完整** | **完整** | **完整** |
+| 插件版本 | `engines.dsh` | 0.2.1-rc.2 | 0.2.1-rc.5 | 0.2.2-rc.1 | 0.2.2-rc.5 | 0.3.0-rc.3 |
+|---|---|---|---|---|---|---|
+| `≤ 1.4.0-lite` | 未声明 | 完整 | 完整 | 未适配 | 未适配 | 拒绝加载 |
+| `1.4.1-lite` | `>=0.2.1-rc.2 <=0.2.1-rc.5` | 完整 | 完整 | 拒绝加载 | 拒绝加载 | 拒绝加载 |
+| `1.5.0-lite` ～ `1.5.3-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整 | 部分漂移 | 拒绝加载 |
+| `1.5.4-lite` | `>=0.2.1-rc.2 <0.2.3-0` | 完整 | 完整 | 完整 | 完整 | 拒绝加载 |
+| **`1.6.0-lite`** | `>=0.2.1-rc.2 <0.4.0-0` | **完整** | **完整** | **完整** | **完整** | **完整** |
 
-四个宿主版本均推荐 `1.5.4-lite`。从 rc.1 升到 rc.5 会还原 `app.asar` 并摊掉全部补丁，必须按 README 重新解包 + `--apply --status` + 重启。
+五个宿主版本均推荐 `1.6.0-lite`。0.3.0 是大版本，覆盖安装会还原 `app.asar` 并摊掉全部补丁，必须按 README 重新解包 + `--apply --status` + 重启。
 
 ## 症状
 
-从 0.2.2-rc.1 升到 rc.5 后，开着插件却在状态页看到 5 条 `drifted`——宿主文件里既没有插件 marker，原 pattern 也匹配不上。这些补丁（审批门 / 重复提醒 / 回退隐藏）静默失效，功能悄悄退回官方行为。至于「开着分段模式 system prompt 还是十几 K」，那是 1.5.3 修的问题，本版不管。
+升到 0.3.0-rc.3 后，插件会因 `engines.dsh` 上限 `<0.2.3-0` 被宿主**直接拒绝加载**；放宽上限后，状态页仍会看到 11 条 `drifted`——官方把审批门文案、repeat-tool hook、system-prompt assemble 结构、subagent 提示词都改写了，agent-loop 更是把系统提示从字符串拼接改成 `assembly.systemUpdates()` 结构化写入，老补丁静默失效。
 
 ## 改了什么
 
-`lib/core.js` 追加 `HOST_VARIANTS_022RC5` 适配层（挂在 `HOST_VARIANTS_022RC1` 之后），rc.1 及更早宿主完全不受影响——追加的候选 pattern 在老宿主上匹配不上，原有 pattern 照常命中。
+`lib/core.js` 追加 `HOST_VARIANTS_030RC3` 适配层（挂在 `HOST_VARIANTS_022RC5` 之后），老宿主不受影响——新候选在老宿主匹配不上，原有 pattern 照常命中。
 
-| 补丁 | rc.5 官方改写 | 适配方式 |
+| 补丁 | rc.3 官方改写 | 适配方式 |
 |---|---|---|
-| `#13 ESCALATION_WIDENING_EXEMPT` | 三道 `throw new Error` 改成 `throw new SandboxEscalationError(..., "CODE")` | 追加 rc.5 版 pattern，`replace` 沿用原值 |
-| `#35 ESCALATION_NEVER_REJECT` | `switch(outcome)` 的三路 throw 带错误码，`cancelled` 拆成三行 | 追加 rc.5 版 pattern，`replace` 沿用原值 |
-| `#18 REPEAT_TOOL_REMINDER_DISABLED` | 删掉 `downstream.kind === "block"` 整段分支 | 追加 rc.5 版 pattern，`replace` 沿用原值 |
-| `#56 REWIND_HIDE_CUT_ONLY` | 前端隐藏机制整体重写为 `surfaceOp` / `replacements` | `softSettle`，官方新机制已原生覆盖 |
-| `#77 REWIND_DROP_SENT_ON_APPEND` | 同上，`hidden.add(event.seq)` / `sourceEventSeqs` 文案已不存在 | `softSettle`，同上 |
+| `#13 ESCALATION_WIDENING_EXEMPT` | 首条 throw 文案改为 `unsupported sandbox escalation from ...` | 追加 rc.3 版 pattern |
+| `#14 ESCALATION_GRANT_UNCONDITIONAL` | reason 带 host 分支，`displayReason` 改成 `escalationDisplayReason(...)` | 追加 rc.3 版 pattern + replace |
+| `#18 REPEAT_TOOL_REMINDER_DISABLED` | hook 参数加 `result`，`observe(exec, result)` | 追加 rc.3 版 pattern |
+| `#40 COMPLETE_PROMPT_KEEP_INJECT` | assemble 改成 `presentation` + `comparePromptSections` 排序 | 追加 rc.3 候选，complete 时保留 dsh-purge 段 |
+| `#74 ASSEMBLE_BEFORE_PRESTEP` | assemble 提前到 preStep，`toolStep` 捕获后调用 | 追加 rc.3 候选，assemble 前挂 `prepareAssemble` |
+| `#37 SUBAGENT_SCOPE_LOCK_NEUTRAL` | 两个 subagent 文件文案末尾都多了 Messages 段 | 追加 rc.3 版 pattern（两文件各一条） |
+| `#55` / `#68` / `#72` / `#87` / `#88` | 老 `renderPrompt` / `inHistory` / `textOf` / `systemUpdates` 机制整体消失 | `softSettle`，注入主路径已不依赖这些 |
+
+**核心注入不受影响**：插件靠自己的 `ctx.on("system-prompt/assemble", ...)` waterfall 注入，这条 cordis 事件机制官方没改；新机制下注入的 section 由 `assembly.systemUpdates()` 自动带出。
 
 ## 验证
 
-- 从 rc.5 官方 `app.asar` 导出干净树（20,056 文件），用本版在隔离 `DSH_HOME` 下跑 `--apply`：状态从 **66 applied / 5 drifted** 收敛到 **71 applied / 0 drifted / 0 pending**。
-- `#88` 在干净树上曾报 drifted，是 `#87` 级联的假象，`--apply` 后自动命中，无需单独适配。
-- 判定逻辑、`prompt-inject.md` / `sections/core.md` 注入正文、84 条补丁表条数均未改动。
+- 从 rc.3 官方 `app.asar` 导出干净树（21,454 文件），隔离 `DSH_HOME` 下 `--apply`：从 **9 applied / 9 drifted** 收敛到 **71 applied / 0 drifted / 0 pending**。
+- 向后兼容：rc.5 宿主仍 76 applied / 0 drifted，rc.1 宿主 0 drifted，无回归。
+- 判定逻辑、`prompt-inject.md` / `sections/core.md` 注入正文、补丁表条数均未改动。
+- 兼容性：rc.3 真实 `evaluatePluginCompatibility` 判定 `1.6.0-lite` 在 0.2.2-rc.5 与 0.3.0-rc.3 上均 OK。
 
 ## 怎么开
 

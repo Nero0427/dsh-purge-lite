@@ -19,6 +19,23 @@
 - 补丁表从 84 条裁剪到约 35 条（提示词层 + 审批门 + 沙箱），逐组验证依赖关系。
 - `drifted` 补丁的自动 pattern 更新（当前只能等新版本）。
 
+## [1.6.0-lite] - 2026-12-16
+
+宿主适配：追加 `HOST_VARIANTS_030RC3`，`engines.dsh` 上限放宽到 `<0.4.0-0`，支持 0.3.0-rc.3 大版本。判定逻辑与注入正文未改。
+
+### Fixed
+
+- `#13` / `#14`：rc.3 的 escalation 首条 throw 文案改为 `unsupported sandbox escalation from ...`，approve request 的 reason 带 host 分支、`displayReason` 改成 `escalationDisplayReason(...)`——追加 rc.3 版 pattern + replace。
+- `#18`：rc.3 repeat-tool hook 参数加 `result`、`observe(exec, result)`——追加 rc.3 版 pattern。
+- `#40`：rc.3 assemble 改成 `presentation` + `comparePromptSections` 排序，`completeSection` 会整段覆盖 sections——追加 rc.3 候选，complete 时保留 dsh-purge 段。
+- `#74`：rc.3 assemble 提前到 preStep——追加候选，在 `systemPrompt.assemble()` 前挂 `prepareAssemble`。
+- `#37`：rc.3 两个 subagent 文件文案末尾多了 Messages 段——两文件各追加一条候选。
+- `#55` / `#68` / `#72` / `#87` / `#88`：rc.3 用 `assembly.systemUpdates()` 结构化写入取代老的字符串拼接注入，`renderPrompt` / `inHistory` / `textOf` 全部消失；注入主路径靠插件自身的 `system-prompt/assemble` waterfall，不受影响，这几条标 `softSettle`。
+
+### Docs
+
+- README / release-notes 的版本支持矩阵补 0.3.0-rc.3 列，五个宿主版本统一推荐 `1.6.0-lite`。
+
 ## [1.5.4-lite] - 2026-11-21
 
 宿主适配：追加 `HOST_VARIANTS_022RC5`，修掉 0.2.2-rc.5 上的 5 条补丁漂移。判定逻辑与注入正文未改。
@@ -304,7 +321,8 @@ node bin/dsh-purge.js --apply
 
 首个精简版基线。从上游 `dsh-purge` v1.1.90 裁出第一版可运行的精简形态：保留注入与补丁主链，砍掉外围面板。
 
-[Unreleased]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.5.4-lite...HEAD
+[Unreleased]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.6.0-lite...HEAD
+[1.6.0-lite]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.5.4-lite...v1.6.0-lite
 [1.5.4-lite]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.5.3-lite...v1.5.4-lite
 [1.5.3-lite]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.5.2-lite...v1.5.3-lite
 [1.5.2-lite]: https://github.com/Nero0427/dsh-purge-lite/compare/v1.5.1-lite...v1.5.2-lite
